@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>J.A.R.V.I.S. - Home Automation OS</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { 
+            background: #030308; 
+            color: #00f2ff; 
+            font-family: 'Consolas', 'Segoe UI', monospace; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            min-height: 100vh; 
+            margin: 0; 
+            overflow: hidden;
+        }
+        
+        /* Arc Reactor Visualizer */
+        .reactor-box { 
+            position: relative; 
+            width: 180px; 
+            height: 180px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            margin-bottom: 25px; 
+        }
+        .core { 
+            width: 50px; 
+            height: 50px; 
+            background: #ffffff; 
+            border-radius: 50%; 
+            box-shadow: 0 0 35px #00f2ff, inset 0 0 10px #00f2ff; 
+            transition: transform 0.2s ease-out; 
+        }
+        .ring { 
+            position: absolute; 
+            border: 2px solid rgba(0, 242, 255, 0.08); 
+            border-radius: 50%; 
+            border-top: 3px solid #00f2ff; 
+            animation: spin linear infinite; 
+        }
+        .ring-outer { width: 170px; height: 170px; animation-duration: 4s; }
+        .ring-inner { width: 130px; height: 130px; border-top-color: #ff3b3b; animation-duration: 2s; animation-direction: reverse; }
+        
+        /* HUD Dashboard */
+        .hud-panel { 
+            background: rgba(0, 242, 255, 0.03); 
+            border: 1px solid rgba(0, 242, 255, 0.3); 
+            padding: 20px; 
+            border-radius: 12px; 
+            width: 340px; 
+            text-align: center; 
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.05);
+        }
+        h2 { font-size: 1.1rem; margin: 0 0 15px 0; letter-spacing: 3px; text-transform: uppercase; }
+        .stat-text { font-size: 0.9rem; margin: 8px 0; color: rgba(0, 242, 255, 0.8); }
+        .stat-text span { font-weight: bold; color: #fff; }
+        
+        .status-bar { 
+            font-size: 0.75rem; 
+            color: #00ff41; 
+            margin-top: 10px; 
+            letter-spacing: 2px; 
+            text-transform: uppercase;
+            animation: blink 1.5s infinite;
+        }
+
+        /* Control Grid */
+        .control-grid { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 10px; 
+            margin-top: 15px; 
+        }
+        .btn-cmd { 
+            background: transparent; 
+            border: 1px solid rgba(0, 242, 255, 0.4); 
+            color: #00f2ff; 
+            padding: 10px; 
+            cursor: pointer; 
+            text-transform: uppercase; 
+            font-size: 0.7rem; 
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+        .btn-cmd:hover { 
+            background: #00f2ff; 
+            color: #000; 
+            box-shadow: 0 0 10px rgba(0, 242, 255, 0.5); 
+        }
+        .btn-danger { border-color: #ff3b3b; color: #ff3b3b; }
+        .btn-danger:hover { background: #ff3b3b; color: #fff; box-shadow: 0 0 10px rgba(255, 59, 59, 0.5); }
+
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes blink { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div class="reactor-box">
+        <div class="ring ring-outer"></div>
+        <div class="ring ring-inner"></div>
+        <div class="core" id="reactorCore"></div>
+    </div>
+
+    <div class="hud-panel">
+        <h2>J.A.R.V.I.S. OS</h2>
+        <div class="stat-text">CPU CORE: <span id="cpuVal">0</span>%</div>
+        <div class="stat-text">RAM SYSTEM: <span id="ramVal">0</span>%</div>
+        <div class="status-bar" id="statusBar">SISTEMA APAGADO</div>
+        
+        <div class="control-grid">
+            <button class="btn-cmd" onclick="enviarAccion('youtube')">YouTube</button>
+            <button class="btn-cmd" onclick="enviarAccion('escribir')">Nota rápida</button>
+            <button class="btn-cmd" onclick="enviarAccion('escritorio')">Escritorio</button>
+            <button class="btn-cmd btn-danger" onclick="enviarAccion('apagar')">Apagar PC</button>
+        </div>
+    </div>
+
+    <script>
+        // Establecer conexión con el servidor Python local
+        const socket = new WebSocket('ws://localhost:8000/ws');
+
+        socket.onopen = () => {
+            document.getElementById('statusBar').innerText = "CONEXIÓN ESTABLECIDA";
+            document.getElementById('statusBar').style.color = "#00ff41";
+        };
+
+        socket.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            
+            // Actualizar telemetría del i7
+            document.getElementById('cpuVal').innerText = data.cpu;
+            document.getElementById('ramVal').innerText = data.ram;
+            document.getElementById('statusBar').innerText = data.status;
+            
+            // Animación reactiva del núcleo según la carga de CPU
+            const escala = 1 + (data.cpu / 120);
+            document.getElementById('reactorCore').style.transform = `scale(${escala})`;
+        };
+
+        socket.onclose = () => {
+            document.getElementById('statusBar').innerText = "NÚCLEO DESCONECTADO";
+            document.getElementById('statusBar').style.color = "#ff3b3b";
+        };
+
+        function enviarAccion(comandoNombre) {
+            if (socket.readyState === WebSocket.OPEN) {
+                socket.send(JSON.stringify({ comando: comandoNombre }));
+            }
+        }
+    </script>
+</body>
+</html>
