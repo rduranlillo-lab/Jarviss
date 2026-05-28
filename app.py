@@ -157,8 +157,7 @@ def consultar_gemini_en_hilo(texto_voz):
         # Limpieza exhaustiva de la respuesta JSON por si viene con basura de markdown
         texto_limpio = response.text.strip()
         texto_limpio = re.sub(r'^```json\s*', '', texto_limpio, flags=re.IGNORECASE)
-        texto_limpio = re.sub(r'
-```$', '', texto_limpio)
+        texto_limpio = re.sub(r'```$', '', texto_limpio)
         texto_limpio = texto_limpio.strip()
         
         datos = json.loads(texto_limpio)
@@ -184,7 +183,6 @@ def procesar_con_ia(texto_voz):
 # --- BUCLE DE ESCUCHA CONTINUO ---
 def bucle_voz():
     reconocedor = sr.Recognizer()
-    # Desactivamos el umbral dinámico para evitar que ruidos continuos descalibren el micro
     reconocedor.dynamic_energy_threshold = False
     reconocedor.energy_threshold = 350 
     
@@ -198,13 +196,12 @@ def bucle_voz():
                 audio = reconocedor.listen(source, timeout=None, phrase_time_limit=4)
                 texto = reconocedor.recognize_google(audio, language='es-ES').lower()
                 
-                # Procesamos si se menciona la palabra clave o si estamos esperando confirmación de apagado
                 if status_control["confirmar_apagado"] or "jarvis" in texto:
                     print(f"[MICRO] Frase capturada: '{texto}'")
                     winsound.Beep(880, 100) # Sonido sutil de confirmación de escucha
                     procesar_con_ia(texto)
             except sr.UnknownValueError:
-                continue # Ruido no descifrado, continuar escuchando tranquilamente
+                continue
             except Exception as e:
                 print(f"[ERROR BUCLE MICRO]: {e}")
                 continue
@@ -218,7 +215,6 @@ async def websocket_endpoint(websocket: WebSocket):
     try:
         while True:
             try:
-                # Verificar si se pulsa algún botón interactivo en la web
                 data = await asyncio.wait_for(websocket.receive_text(), timeout=0.01)
                 mensaje = json.loads(data)
                 if "comando" in mensaje:
@@ -226,7 +222,6 @@ async def websocket_endpoint(websocket: WebSocket):
             except asyncio.TimeoutError:
                 pass
 
-            # Payload de telemetría en tiempo real
             payload = {
                 "cpu": psutil.cpu_percent(),
                 "ram": psutil.virtual_memory().percent,
@@ -235,8 +230,7 @@ async def websocket_endpoint(websocket: WebSocket):
             await websocket.send_json(payload)
             await asyncio.sleep(0.4)
     except Exception:
-        pass # Desconexión limpia del navegador
+        pass
 
 if __name__ == "__main__":
-    # Lanzamiento local bajo la IP exacta esperada por index.html
     uvicorn.run("app:app", host="127.0.0.1", port=8000, reload=True)
