@@ -123,8 +123,8 @@
     </div>
 
     <script>
-        // Establecer conexión con el servidor Python local
-        const socket = new WebSocket('ws://localhost:8000/ws');
+        // DIRECCIÓN CORREGIDA: Ahora apunta directamente a la IP local del servidor Python
+        const socket = new WebSocket('ws://127.0.0.1:8000/ws');
 
         socket.onopen = () => {
             document.getElementById('statusBar').innerText = "CONEXIÓN ESTABLECIDA";
@@ -134,7 +134,7 @@
         socket.onmessage = (event) => {
             const data = JSON.parse(event.data);
             
-            // Actualizar telemetría del i7
+            // Actualizar telemetría del hardware
             document.getElementById('cpuVal').innerText = data.cpu;
             document.getElementById('ramVal').innerText = data.ram;
             document.getElementById('statusBar').innerText = data.status;
