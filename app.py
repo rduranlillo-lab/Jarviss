@@ -81,15 +81,15 @@ def ejecutar_accion_local(accion_ia, texto_origen):
     
     print(f"[SISTEMA] Evaluando Acción: '{accion}' | Frase oída: '{cmd}'")
 
-    # 1. CONTROL DE YOUTUBE
+    # 1. CONTROL DE YOUTUBE (Método forzado nativo para evitar pestañas vacías en Edge)
     if "youtube" in cmd or "abrir_youtube" in accion or "youtube" in accion:
         print("[SISTEMA] -> Ejecutando: Abrir YouTube en navegador")
-        webbrowser.open("[https://www.youtube.com](https://www.youtube.com)")
+        os.system('start "" "[https://www.youtube.com](https://www.youtube.com)"')
         
-    # 2. CONTROL DE GOOGLE
+    # 2. CONTROL DE GOOGLE (Método forzado nativo para evitar pestañas vacías en Edge)
     elif "google" in cmd or "abrir_google" in accion or "google" in accion:
         print("[SISTEMA] -> Ejecutando: Abrir Google en navegador")
-        webbrowser.open("[https://www.google.com](https://www.google.com)")
+        os.system('start "" "[https://www.google.com](https://www.google.com)"')
         
     # 3. CONTROL DE NOTAS
     elif "notas" in cmd or "escribir" in cmd or "abrir_notas" in accion or "notepad" in accion:
